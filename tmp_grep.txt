@@ -1,0 +1,82 @@
+219:         .col-resourcecode {
+907:         <div class="info">Nhập SQL query giống Query Viewer. Sau khi có kết quả có thể <b>Export Excel (.xlsx)</b> để sửa tay, <b>Import Excel</b> để nạp lại thay đổi vào bảng, rồi bấm <b>Save All</b> để update toàn bộ r
+913:             <input type="text" id="resourcecodeInput" placeholder="" style="padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 180px;" />
+922:                 <textarea id="sqlInput" class="sql-input" spellcheck="false" placeholder="SELECT questionid, questionxml FROM question WHERE ..."></textarea>
+939:             <button id="exportExcelBtn" class="btn-export" disabled>Export Excel (.xlsx)</button>
+940:             <button id="exportExcelVerifyBtn" class="btn-export" disabled>Export Excel Verify</button>
+942:             <input type="file" id="importExcelInput" accept=".xlsx,.xls,.xlsm,.csv,.html,.htm" style="display: none;" />
+951:             <label style="font-weight: 600;">Selected (resourcecode,questionid):</label>
+970:                     <label>correctanswer</label>
+971:                     <textarea id="detailCorrectAnswer"></textarea>
+974:                     <label>correctanswerhtml</label>
+975:                     <textarea id="detailCorrectAnswerHtml"></textarea>
+1007:     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+1398:             const xmlAlias = ['questionxml', 'question_xml', 'questionxmlcontent'];
+1400:             const rcAlias = ['resourcecode', 'resource_code', 'resourcecode', 'r.resourcecode', 'rresourcecode'];
+1416:         // ===== Excel (.xlsx) export / import / save all =====
+1427:             document.getElementById('exportExcelBtn').disabled = !hasRows;
+1428:             document.getElementById('exportExcelVerifyBtn').disabled = !hasRows;
+1530:                 { header: 'resourcecode', sources: ['resourcecode', 'r.resourcecode', 'rresourcecode', 'resource_code', 'resourceCode'] },
+1565:         function exportExcel() {
+1571:             if (typeof XLSX === 'undefined') {
+1572:                 alert('Không tải được thư viện XLSX. Kiểm tra kết nối mạng rồi thử lại.');
+1586:             const worksheet = XLSX.utils.aoa_to_sheet(data);
+1588:             const range = XLSX.utils.decode_range(worksheet['!ref']);
+1591:                     const cell = worksheet[XLSX.utils.encode_cell({ r, c })];
+1601:                 if (norm === 'questionxml' || norm === 'correctanswertexthtml') return { wch: 100 };
+1602:                 if (norm === 'correctanswer') return { wch: 40 };
+1607:             const workbook = XLSX.utils.book_new();
+1608:             XLSX.utils.book_append_sheet(workbook, worksheet, 'Questions');
+1610:             const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+1618:             a.download = `question_export_${stamp}.xlsx`;
+1624:             showToast(`Đã export ${dbRows.length} rows ra Excel (.xlsx).`);
+1627:         function exportExcelVerify() {
+1633:             if (typeof XLSX === 'undefined') {
+1634:                 alert('Không tải được thư viện XLSX. Kiểm tra kết nối mạng rồi thử lại.');
+1645:             const worksheet = XLSX.utils.aoa_to_sheet(data);
+1647:             const range = XLSX.utils.decode_range(worksheet['!ref']);
+1650:                     const cell = worksheet[XLSX.utils.encode_cell({ r, c })];
+1667:             const workbook = XLSX.utils.book_new();
+1668:             XLSX.utils.book_append_sheet(workbook, worksheet, 'Verify');
+1670:             const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+1678:             a.download = `verify_export_${stamp}.xlsx`;
+1684:             showToast(`Đã export ${dbRows.length} rows ra Excel Verify (.xlsx).`);
+1761:             xmlCol = 'questionxml';
+1769:                 questionxml: row[xmlIdx] == null ? '' : String(row[xmlIdx])
+1799:             const xmlIdx = findHeader(['questionxml', 'question_xml', 'questionxmlcontent', xmlCol]);
+1803:                 throw new Error('File phải có cột questionid và questionxml. Header tìm thấy: ' + headers.join(', '));
+1882:             const isXlsx = /\.(xlsx|xlsm)$/.test(name);
+1885:             if (isXlsx || isXls) {
+1891:                         // File .xls nhị phân, chuyển sang đọc bằng XLSX bên dưới.
+1895:                 if (typeof XLSX === 'undefined') {
+1896:                     throw new Error('Không tải được thư viện XLSX. Kiểm tra kết nối mạng rồi thử lại.');
+1900:                 const workbook = XLSX.read(buffer, { type: 'array' });
+1905:                 const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: false });
+1952:                 questionxml: convertHtmlToXmlFormat(rowSourceHtml(row, idx))
+2015:                     if (xmlCol) dbRows[idx][xmlCol] = p.questionxml;
+2040:             exportExcel();
+2044:             exportExcelVerify();
+2105:             const rc = document.getElementById('resourcecodeInput').value.trim();
+2111:             const sql = `select * from question q inner join resource r on q.resourceid = r.resourceid inner join product p on r.productid = p.productid where r.resourcecode = '${escapeSqlValue(rc)}' and p.code = '${esca
+2196:                 lines.push(`${v.resourcecode},${v.questionid}`);
+2204:             selectedRows.set(idx, { resourcecode: rc, questionid: qid });
+2230:             html += `<th class="col-resourcecode">resourcecode</th>`;
+2231:             html += `<th class="col-xml">questionxml → HTML <small style="color:#888; font-weight:normal;">(double-click để sửa)</small></th>`;
+2244:                 html += `<td class="col-resourcecode">${escapeHtml(resourceVal)}</td>`;
+2298:             const sql = `delete from question where questionid = '${qid}';`;
+2360:                     if (row && xmlCol) row[xmlCol] = payload.questionxml;
+2390:             document.getElementById('detailCorrectAnswer').value = 'Đang tải...';
+2391:             document.getElementById('detailCorrectAnswerHtml').value = 'Đang tải...';
+2394:             const sql = `SELECT correctanswer, correctanswertexthtml FROM question WHERE questionid = '${escapeSqlValue(qid)}';`;
+2410:                 document.getElementById('detailCorrectAnswer').value = r.correctanswer != null ? r.correctanswer : '';
+2411:                 document.getElementById('detailCorrectAnswerHtml').value = r.correctanswertexthtml != null ? r.correctanswertexthtml : '';
+2414:                 document.getElementById('detailCorrectAnswer').value = '';
+2415:                 document.getElementById('detailCorrectAnswerHtml').value = '';
+2434:             const correctanswer = document.getElementById('detailCorrectAnswer').value;
+2435:             const correctanswerhtml = document.getElementById('detailCorrectAnswerHtml').value;
+2436:             if (!confirm('Cập nhật correctanswer và correctanswertexthtml cho questionid: ' + detailQid + '?')) return;
+2437:             const sql = `UPDATE question SET correctanswer = '${correctanswer.replace(/'/g, "''")}', correctanswertexthtml = '${correctanswerhtml.replace(/'/g, "''")}' WHERE questionid = '${escapeSqlValue(detailQid)}';`;
+2470:         document.getElementById('exportExcelBtn').addEventListener('click', handleExportClick);
+2471:         document.getElementById('exportExcelVerifyBtn').addEventListener('click', handleExportVerifyClick);
+2522:                 const rc = String(v.resourcecode || '').trim();
+2529:             const result = Array.from(byRc.entries()).map(([rc, qids]) => ({ resourcecode: rc, questionid: qids }));

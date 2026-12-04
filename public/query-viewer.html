@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Query Viewer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #262626;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            font-weight: 500;
+            font-size: 14px;
+            width: 140px;
+        }
+
+        textarea.sql-input {
+            width: 100%;
+            height: 150px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea.sql-input:focus {
+            border-color: #1677ff;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+            outline: none;
+        }
+
+        button {
+            height: 32px;
+            padding: 0 15px;
+            cursor: pointer;
+            font-size: 14px;
+            background-color: #1677ff;
+            color: white;
+            border: 1px solid #1677ff;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        button.green {
+            background-color: #52c41a;
+            border-color: #52c41a;
+        }
+
+        button.green:hover {
+            background-color: #73d13d;
+            border-color: #73d13d;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            max-height: 1000px;
+            overflow: auto;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .preview-area table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .preview-area th,
+        .preview-area td {
+            border: 1px solid #d9d9d9;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        .preview-area th {
+            background-color: #f0f0f0;
+            position: sticky;
+            top: 0;
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        .preview-area tr:hover {
+            background-color: #e6f4ff;
+        }
+
+        .col-qid {
+            width: 135px;
+            white-space: nowrap;
+        }
+
+        .col-xml {
+            white-space: pre-wrap;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            max-height: 200px;
+            overflow-y: auto;
+            outline: none;
+        }
+
+        .col-xml:focus {
+            background-color: #fff;
+            box-shadow: inset 0 0 0 2px #1677ff;
+        }
+
+        .col-xml mark {
+            background-color: #fff566;
+            padding: 0;
+            border-radius: 2px;
+        }
+
+        .col-xml mark.mark-replace {
+            background-color: #91caff;
+        }
+
+        /* ===== Tô màu HTML source ===== */
+        .col-xml .tok-tag {
+            color: #22863a;
+            font-weight: 600;
+        }
+
+        .col-xml .tok-attr {
+            color: #6f42c1;
+        }
+
+        .col-xml .tok-val {
+            color: #032f62;
+        }
+
+        .col-xml .tok-ent {
+            color: #e36209;
+        }
+
+        .col-xml .tok-punct {
+            color: #9aa0a6;
+        }
+
+        .col-xml .tok-comment {
+            color: #6a737d;
+            font-style: italic;
+        }
+
+        .col-xml .tok-doctype {
+            color: #005cc5;
+            font-weight: 600;
+        }
+
+        .col-xml mark,
+        .col-xml .tok-ent mark {
+            color: inherit;
+        }
+
+        /* ===== Chế độ xem HTML (render thật) ===== */
+        .preview-area td.col-xml-view {
+            white-space: normal;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #1f1f1f;
+            background: #fff;
+            max-height: 460px;
+            overflow: auto;
+        }
+
+        .col-xml-view .qview-inner {
+            padding: 4px 6px;
+        }
+
+        .col-xml-view .qview-empty {
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .col-xml-view img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .col-xml-view table {
+            border-collapse: collapse;
+            margin: 6px 0;
+            font-size: 14px;
+        }
+
+        .col-xml-view table td,
+        .col-xml-view table th {
+            border: 1px solid #d9d9d9;
+            padding: 4px 10px;
+            vertical-align: top;
+        }
+
+        .col-xml-view p {
+            margin: 4px 0;
+        }
+
+        .col-xml-view mark {
+            background-color: #fff566;
+            color: inherit;
+            padding: 0 1px;
+            border-radius: 2px;
+        }
+
+        .col-xml-view mark.mark-replace {
+            background-color: #91caff;
+            outline: 1px solid #1677ff;
+        }
+
+        .mode-switch {
+            display: inline-flex;
+            gap: 0;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .mode-switch button {
+            height: 28px;
+            border: none;
+            border-radius: 0;
+            background: #fff;
+            color: #333;
+            font-size: 13px;
+            padding: 0 14px;
+        }
+
+        .mode-switch button + button {
+            border-left: 1px solid #d9d9d9;
+        }
+
+        .mode-switch button:hover {
+            background-color: #e6f4ff;
+            border-color: #e6f4ff;
+        }
+
+        .mode-switch button.active {
+            background-color: #1677ff;
+            color: #fff;
+        }
+
+        .fmt-toolbar {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            gap: 4px;
+            padding: 4px;
+            background: #fff;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateX(-50%);
+        }
+
+        .fmt-toolbar button {
+            width: 32px;
+            height: 28px;
+            padding: 0;
+            border-radius: 4px;
+            background: #fff;
+            color: #333;
+            border: 1px solid #d9d9d9;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .fmt-toolbar button:hover {
+            background-color: #e6f4ff;
+            border-color: #1677ff;
+            color: #1677ff;
+        }
+
+        .col-action {
+            width: 90px;
+            text-align: center;
+        }
+
+        .btn-open {
+            background-color: #1677ff;
+            border: 1px solid #1677ff;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            height: auto;
+            transition: all 0.2s;
+            margin-top: 10px;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-open:hover {
+            background-color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        .btn-update {
+            background-color: #52c41a;
+            border: 1px solid #52c41a;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            height: auto;
+            transition: all 0.2s;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-update:hover {
+            background-color: #73d13d;
+            border-color: #73d133;
+        }
+
+        .btn-update:disabled {
+            background-color: #d9d9d9;
+            border-color: #d9d9d9;
+            cursor: not-allowed;
+        }
+
+        .btn-replace {
+            background-color: #fa8c16;
+            border: 1px solid #fa8c16;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            height: auto;
+            transition: all 0.2s;
+            margin-top: 10px;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-replace:hover {
+            background-color: #ffa940;
+            border-color: #ffa940;
+        }
+
+        .btn-replace:disabled {
+            background-color: #d9d9d9;
+            border-color: #d9d9d9;
+            cursor: not-allowed;
+        }
+
+        .btn-toggle {
+            background-color: #722ed1;
+            border: 1px solid #722ed1;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            height: auto;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-toggle:hover {
+            background-color: #9254de;
+            border-color: #9254de;
+        }
+
+        .btn-delete {
+            background-color: #ff4d4f;
+            border: 1px solid #ff4d4f;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-top: 10px;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-delete:hover {
+            background-color: #ff7875;
+            border-color: #ff7875;
+        }
+
+        .btn-delete:disabled {
+            background-color: #d9d9d9;
+            border-color: #d9d9d9;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #52c41a;
+            font-weight: 500;
+        }
+
+        .status.error {
+            color: #ff4d4f;
+        }
+
+        .toast-msg {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #fff;
+            color: #333;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 16px;
+            position: fixed;
+            z-index: 9999;
+            right: 30px;
+            top: 30px;
+            font-size: 14px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08);
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+            border: 1px solid #d9d9d9;
+        }
+
+        .toast-msg.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .info {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        .col-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .col-toggle label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .col-toggle select {
+            padding: 4px 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .btn-detail {
+            background-color: #13c2c2;
+            border: 1px solid #13c2c2;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-top: 10px;
+            width: 90px;
+            height: 32px;
+        }
+
+        .btn-detail:hover {
+            background-color: #36cfc9;
+            border-color: #36cfc9;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .modal-box {
+            background: #fff;
+            border-radius: 8px;
+            width: 640px;
+            max-width: 92vw;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            cursor: pointer;
+            font-size: 22px;
+            line-height: 1;
+            color: #888;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+        }
+
+        .modal-body .field-group {
+            margin-bottom: 14px;
+        }
+
+        .modal-body label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .modal-body textarea {
+            width: 100%;
+            min-height: 90px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            resize: vertical;
+        }
+
+        .modal-body textarea:focus {
+            border-color: #1677ff;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+            outline: none;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 12px 18px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .modal-footer button.gray {
+            background-color: #fff;
+            border: 1px solid #d9d9d9;
+            color: #333;
+        }
+
+        .modal-footer button.gray:hover {
+            background-color: #f5f5f5;
+            border-color: #bfbfbf;
+        }
+
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Query Viewer</h2>
+        <div class="info">Nhập SQL query. Kết quả hiển thị questionid và questionxml (mặc định render HTML cho dễ đọc; chuyển sang Source để sửa, hoặc double-click 1 dòng để sửa riêng dòng đó). Cần SELECT ít nhất 2 cột: questionid và questionxml.</div>
+
+        <div class="input-group">
+              <label>Product Code:</label>
+            <input type="text" id="productcodeInput" placeholder="VD: 803193" style="padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 180px;" />
+            <label>Resource Code:</label>
+            <input type="text" id="resourcecodeInput" placeholder="" style="padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 180px;" />
+            <button id="codesBtn">Load Question by Codes</button>
+            <button id="viewResource">View Resource</button>
+        </div>
+
+        <div class="input-group" style="flex-direction: column; align-items: stretch;">
+            <label>SQL Query:</label>
+            <textarea id="sqlInput" class="sql-input" placeholder="SELECT questionid, questionxml FROM question WHERE ..."></textarea>
+        </div>
+
+        <div class="col-toggle" id="colToggle" style="display: none;">
+            <label>Highlight:</label>
+            <input type="text" id="highlightInput" placeholder="VD: T,L,h,g" style="padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 150px;" />
+            <div style="display: flex; flex-direction: column; gap: 4px; margin-left: 15px;">
+                <label>dataNeedReplace:</label>
+                <input type="text" id="dataNeedReplaceInput" placeholder="Chuỗi liên tục cần tìm" style="padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 300px;" />
+                <label>Replace:</label>
+                <input type="text" id="replaceInput" placeholder="Nội dung thay thế" style="padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 300px;" />
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+            <button id="executeBtn">Execute</button>
+        </div>
+
+        <div class="col-toggle" id="modeToggle" style="display: none;">
+            <label>Chế độ xem questionxml:</label>
+            <div class="mode-switch">
+                <button id="modeHtmlBtn" class="active" title="Render HTML cho dễ đọc">HTML (render)</button>
+                <button id="modeSourceBtn" title="Xem &amp; sửa source HTML">Source (edit)</button>
+            </div>
+            <span style="font-size:12px; color:#888;">Click đôi vào 1 dòng để sửa source của riêng dòng đó.</span>
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+
+        <div id="previewArea" class="preview-area" style="display: none;"></div>
+
+    </div>
+
+    <div id="detailModal" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span id="detailTitle">Question Detail</span>
+                <span class="modal-close" id="detailClose">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="field-group">
+                    <label>correctanswer</label>
+                    <textarea id="detailCorrectAnswer"></textarea>
+                </div>
+                <div class="field-group">
+                    <label>correctanswerhtml</label>
+                    <textarea id="detailCorrectAnswerHtml"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="detailUpdateBtn" class="green">Update</button>
+                <button id="detailCancelBtn" class="gray">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast-msg"></div>
+
+    <div id="fmtToolbar" class="fmt-toolbar">
+        <button type="button" data-tag="b" title="In đậm (Bold)"><b>B</b></button>
+        <button type="button" data-tag="i" title="In nghiêng (Italic)"><i>I</i></button>
+        <button type="button" data-tag="sup" title="Số mũ (Superscript)">x<sup>2</sup></button>
+    </div>
+
+    <script>
+        let dbRows = [];
+        let qidCol = '';
+        let xmlCol = '';
+        let qnumberCol = '';
+        let linkCol = '';
+        let viewMode = 'html';
+        let editedHtml = {};
+        let rowForceSource = {};
+
+        const API_BASE = (location.port === '3000') ? '' : 'http://localhost:3000';
+        const IMG_BASE = 'http://192.168.200.26:8090';
+
+        function prefixImgSrc(html) {
+            if (!html) return html;
+            return html.replace(/(<img\b[^>]*?\ssrc\s*=\s*)(["'])([^"']*)\2/gi, function (m, pre, quote, val) {
+                const v = (val || '').trim();
+                if (!v || /^(https?:)?\/\//i.test(v) || /^(data|blob):/i.test(v)) return m;
+                const full = v.charAt(0) === '/' ? IMG_BASE + v : IMG_BASE + '/' + v;
+                return pre + quote + full + quote;
+            });
+        }
+
+        function convertXmlToHtml(xml) {
+            if (!xml) return '';
+            const match = xml.match(/<question>([\s\S]*?)<\/question>/);
+            if (!match) return xml;
+            let content = match[1];
+            content = content.replace(/&#xd;\n/g, '\n').replace(/&#xd;/g, '\n');
+            content = content.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+            return content.trim();
+        }
+
+        function convertHtmlToXmlFormat(inputHtml) {
+            if (!inputHtml) return '';
+            const encodedContent = inputHtml
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\r?\n/g, '&#xd;\n');
+            const xmlHeader = `<?xml version="1.0" encoding="UTF-8"?>\n<root circle="" underline="" inPassage="false" x="" y="" pDirection="" puzzleNumber="" puncMark="" acceptOne=""><question>`;
+            const xmlFooter = `</question><direction></direction><direction4Print></direction4Print><epilog></epilog><showOptionLabel>true</showOptionLabel><scrambleOption>true</scrambleOption></root>`;
+            return xmlHeader + encodedContent + xmlFooter;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function markEscaped(escapedText) {
+            const input = document.getElementById('highlightInput');
+            const raw = input ? input.value.trim() : '';
+            let result = escapedText;
+            if (raw) {
+                const letters = [...new Set(raw.split(/[,;\s]+/).filter(Boolean))];
+                letters.forEach(ch => {
+                    const escaped = escapeHtml(ch);
+                    const reDot = new RegExp(`(?:&gt;|>)\\s*${escaped}\\s*<\\/div`, 'gi');
+                    result = result.replace(reDot, m => `<mark>${m}</mark>`);
+                    const reSpace = new RegExp(`(?<![\\w${escaped}])${escaped}(?![\\w${escaped}])`, 'gi');
+                    result = result.replace(reSpace, m => `<mark>${m}</mark>`);
+                });
+            }
+            const nInput = document.getElementById('dataNeedReplaceInput');
+            const searchStr = nInput ? nInput.value : '';
+            if (searchStr) {
+                const escaped = escapeHtml(searchStr).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const re = new RegExp(escaped, 'gi');
+                result = result.replace(re, m => `<mark class="mark-replace">${m}</mark>`);
+            }
+            return result;
+        }
+
+        function splitEntities(text) {
+            const parts = [];
+            const re = /&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g;
+            let last = 0;
+            let m;
+            while ((m = re.exec(text)) !== null) {
+                if (m.index > last) parts.push({ entity: false, text: text.slice(last, m.index) });
+                parts.push({ entity: true, text: m[0] });
+                last = m.index + m[0].length;
+            }
+            if (last < text.length) parts.push({ entity: false, text: text.slice(last) });
+            return parts;
+        }
+
+        function tokenizeHtml(source) {
+            const tokens = [];
+            const push = (type, text) => { if (text) tokens.push({ type, text }); };
+            const len = source.length;
+            let i = 0;
+
+            while (i < len) {
+                const lt = source.indexOf('<', i);
+                if (lt === -1) {
+                    push('text', source.slice(i));
+                    break;
+                }
+                if (lt > i) push('text', source.slice(i, lt));
+
+                if (source.startsWith('<!--', lt)) {
+                    const end = source.indexOf('-->', lt + 4);
+                    const stop = end === -1 ? len : end + 3;
+                    push('comment', source.slice(lt, stop));
+                    i = stop;
+                    continue;
+                }
+
+                if (source.startsWith('<!', lt) || source.startsWith('<?', lt)) {
+                    const end = source.indexOf('>', lt);
+                    const stop = end === -1 ? len : end + 1;
+                    push('doctype', source.slice(lt, stop));
+                    i = stop;
+                    continue;
+                }
+
+                if (source[lt + 1] === '/') {
+                    const end = source.indexOf('>', lt);
+                    const stop = end === -1 ? len : end + 1;
+                    const chunk = source.slice(lt, stop);
+                    const nameEnd = chunk.indexOf('>') === -1 ? chunk.length : chunk.indexOf('>');
+                    push('punct', '</');
+                    push('tag-name', chunk.slice(2, nameEnd));
+                    push('punct', chunk.slice(nameEnd));
+                    i = stop;
+                    continue;
+                }
+
+                const tagMatch = /^<([a-zA-Z][\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/.exec(source.slice(lt));
+                if (!tagMatch) {
+                    push('text', source.slice(lt, lt + 1));
+                    i = lt + 1;
+                    continue;
+                }
+
+                push('punct', '<');
+                push('tag-name', tagMatch[1]);
+
+                const attrStr = tagMatch[2];
+                const attrRe = /([\w:@.-]+)(\s*=\s*)?("[^"]*"|'[^']*'|[^\s"'>]+)?/g;
+                let last = 0;
+                let m;
+                while ((m = attrRe.exec(attrStr)) !== null) {
+                    if (m.index > last) push('punct', attrStr.slice(last, m.index));
+                    push('attr-name', m[1]);
+                    if (m[2]) push('punct', m[2]);
+                    if (m[3]) push('attr-value', m[3]);
+                    last = m.index + m[0].length;
+                }
+                if (last < attrStr.length) push('punct', attrStr.slice(last));
+                push('punct', '>');
+                i = lt + tagMatch[0].length;
+            }
+
+            const merged = [];
+            tokens.forEach(tok => {
+                const prev = merged[merged.length - 1];
+                if (prev && prev.type === tok.type) prev.text += tok.text;
+                else merged.push(tok);
+            });
+            return merged;
+        }
+
+        function renderSourceHtml(source) {
+            if (!source) return '';
+            return tokenizeHtml(source).map(tok => {
+                if (tok.type === 'text') {
+                    return splitEntities(tok.text).map(part => part.entity
+                        ? `<span class="tok-ent">${escapeHtml(part.text)}</span>`
+                        : markEscaped(escapeHtml(part.text))).join('');
+                }
+                if (tok.type === 'tag-name') return `<span class="tok-tag">${escapeHtml(tok.text)}</span>`;
+                if (tok.type === 'attr-name') return `<span class="tok-attr">${escapeHtml(tok.text)}</span>`;
+                if (tok.type === 'attr-value') return `<span class="tok-val">${escapeHtml(tok.text)}</span>`;
+                if (tok.type === 'comment') return `<span class="tok-comment">${escapeHtml(tok.text)}</span>`;
+                if (tok.type === 'doctype') return `<span class="tok-doctype">${escapeHtml(tok.text)}</span>`;
+                return `<span class="tok-punct">${escapeHtml(tok.text)}</span>`;
+            }).join('');
+        }
+
+        function applyReplace(text) {
+            if (!text) return text;
+            const nInput = document.getElementById('dataNeedReplaceInput');
+            const rInput = document.getElementById('replaceInput');
+            const searchStr = nInput ? nInput.value : '';
+            const replacement = rInput ? rInput.value : '';
+            if (!searchStr) return text;
+            const escaped = searchStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(escaped, 'g');
+            return text.replace(re, replacement);
+        }
+
+        function escapeRe(str) {
+            return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function rowSourceHtml(row, idx) {
+            if (Object.prototype.hasOwnProperty.call(editedHtml, idx)) return editedHtml[idx];
+            const raw = row[xmlCol] != null ? String(row[xmlCol]) : '';
+            return convertXmlToHtml(raw);
+        }
+
+        function isSourceView(idx) {
+            return viewMode === 'source' || !!rowForceSource[idx];
+        }
+
+        function sanitizeHtmlForView(html) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = html;
+            tpl.content.querySelectorAll('script, iframe, object, embed, link, meta, base').forEach(n => n.remove());
+            tpl.content.querySelectorAll('*').forEach(node => {
+                Array.from(node.attributes).forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    const value = (attr.value || '').replace(/[\s ]/g, '').toLowerCase();
+                    if (name.indexOf('on') === 0) {
+                        node.removeAttribute(attr.name);
+                    } else if ((name === 'href' || name === 'src' || name === 'xlink:href') && value.indexOf('javascript:') === 0) {
+                        node.removeAttribute(attr.name);
+                    }
+                });
+            });
+            return tpl.innerHTML;
+        }
+
+        function collectMarks(text) {
+            const raw = document.getElementById('highlightInput');
+            const searchStr = document.getElementById('dataNeedReplaceInput');
+            const lettersRaw = raw ? raw.value.trim() : '';
+            const replaceStr = searchStr ? searchStr.value : '';
+            const marks = [];
+
+            if (lettersRaw) {
+                const letters = [...new Set(lettersRaw.split(/[,;\s]+/).filter(Boolean))].map(escapeRe);
+                if (letters.length) {
+                    const re = new RegExp(`(?<![\\w])(${letters.join('|')})(?![\\w])`, 'gi');
+                    let m;
+                    while ((m = re.exec(text)) !== null) {
+                        marks.push({ start: m.index, end: m.index + m[0].length, cls: '' });
+                    }
+                }
+            }
+
+            if (replaceStr) {
+                const re2 = new RegExp(escapeRe(replaceStr), 'gi');
+                let m2;
+                while ((m2 = re2.exec(text)) !== null) {
+                    marks.push({ start: m2.index, end: m2.index + m2[0].length, cls: 'mark-replace' });
+                }
+            }
+
+            marks.sort((a, b) => (a.start - b.start) || (b.end - a.end));
+            const accepted = [];
+            marks.forEach(mk => {
+                const prev = accepted[accepted.length - 1];
+                if (prev && mk.start < prev.end) return;
+                accepted.push(mk);
+            });
+            return accepted;
+        }
+
+        function highlightPreviewNode(root) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+            const nodes = [];
+            while (walker.nextNode()) {
+                if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+            }
+            nodes.forEach(node => {
+                const text = node.nodeValue;
+                const marks = collectMarks(text);
+                if (!marks.length) return;
+                const frag = document.createDocumentFragment();
+                let pos = 0;
+                marks.forEach(mk => {
+                    if (mk.start > pos) frag.appendChild(document.createTextNode(text.slice(pos, mk.start)));
+                    const mark = document.createElement('mark');
+                    if (mk.cls) mark.className = mk.cls;
+                    mark.textContent = text.slice(mk.start, mk.end);
+                    frag.appendChild(mark);
+                    pos = mk.end;
+                });
+                if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+                node.parentNode.replaceChild(frag, node);
+            });
+        }
+
+        function fillXmlCell(td, idx) {
+            if (!td) return;
+            const source = rowSourceHtml(dbRows[idx], idx);
+            if (isSourceView(idx)) {
+                td.innerHTML = renderSourceHtml(source);
+                td.setAttribute('contenteditable', 'true');
+                td.addEventListener('blur', function () {
+                    const i = Number(this.dataset.row);
+                    editedHtml[i] = this.textContent;
+                    this.innerHTML = renderSourceHtml(editedHtml[i]);
+                });
+            } else {
+                td.removeAttribute('contenteditable');
+                td.innerHTML = '<div class="qview-inner"></div>';
+                const inner = td.querySelector('.qview-inner');
+                const hasContent = source && source.trim();
+                if (hasContent) {
+                    inner.innerHTML = sanitizeHtmlForView(prefixImgSrc(source));
+                    highlightPreviewNode(inner);
+                } else {
+                    inner.innerHTML = '<span class="qview-empty">(trống)</span>';
+                }
+                td.addEventListener('dblclick', function () {
+                    if (window.getSelection().toString()) return;
+                    toggleRowMode(Number(this.dataset.row));
+                });
+            }
+        }
+
+        function buildXmlCell(idx) {
+            const cls = isSourceView(idx) ? 'col-xml' : 'col-xml col-xml-view';
+            return `<td class="${cls}" data-row="${idx}"></td>`;
+        }
+
+        function refreshCell(idx) {
+            const previewArea = document.getElementById('previewArea');
+            const td = previewArea.querySelector(`td.col-xml[data-row="${idx}"]`);
+            if (!td) return;
+            td.outerHTML = buildXmlCell(idx);
+            fillXmlCell(previewArea.querySelector(`td.col-xml[data-row="${idx}"]`), idx);
+        }
+
+        function capturePendingEdit() {
+            const focused = document.querySelector('td.col-xml[contenteditable="true"]:focus');
+            if (!focused) return;
+            const i = Number(focused.dataset.row);
+            if (!isNaN(i)) editedHtml[i] = focused.textContent;
+        }
+
+        function setViewMode(mode) {
+            capturePendingEdit();
+            viewMode = mode;
+            rowForceSource = {};
+            document.getElementById('modeHtmlBtn').classList.toggle('active', mode === 'html');
+            document.getElementById('modeSourceBtn').classList.toggle('active', mode === 'source');
+            if (dbRows.length) renderPreview();
+        }
+
+        function toggleRowMode(idx) {
+            capturePendingEdit();
+            rowForceSource[idx] = !rowForceSource[idx];
+            refreshCell(idx);
+            refreshActionCell(idx);
+            showToast(`Row ${idx + 1}: ${isSourceView(idx) ? 'đang sửa source' : 'đang xem HTML'}.`);
+        }
+
+        function refreshActionCell(idx) {
+            const btn = document.querySelector(`button[data-toggle-row="${idx}"]`);
+            if (btn) btn.textContent = isSourceView(idx) ? 'HTML' : 'Source';
+        }
+
+        function guessCol(columns) {
+            const qidAlias = ['questionid', 'question_id', 'qid'];
+            const xmlAlias = ['questionxml', 'question_xml', 'questionxmlcontent'];
+            const qnumAlias = ['questionnumber', 'question_number', 'qnumber', 'qnum'];
+            let qid = columns.find(c => qidAlias.includes(c.toLowerCase())) || '';
+            let xml = columns.find(c => xmlAlias.includes(c.toLowerCase())) || '';
+            let qnum = columns.find(c => qnumAlias.includes(c.toLowerCase())) || '';
+            if (!qid && columns.length > 0) qid = columns[0];
+            if (!xml && columns.length > 1) xml = columns[columns.length - 1];
+            return { qid, xml, qnum };
+        }
+
+        function escapeSqlValue(val) {
+            return String(val).replace(/'/g, "''");
+        }
+
+        document.getElementById('codesBtn').addEventListener('click', function () {
+            const rc = document.getElementById('resourcecodeInput').value.trim();
+            const pc = document.getElementById('productcodeInput').value.trim();
+            if (!rc || !pc) {
+                alert('Vui lòng nhập cả Resource Code và Product Code!');
+                return;
+            }
+            const sql = `select * from question q inner join resource r on q.resourceid = r.resourceid inner join product p on r.productid = p.productid where r.resourcecode = '${escapeSqlValue(rc)}' and p.code = '${escapeSqlValue(pc)}';`;
+            document.getElementById('sqlInput').value = sql;
+            document.getElementById('executeBtn').click();
+        });
+
+        document.getElementById('executeBtn').addEventListener('click', async function () {
+            const sql = document.getElementById('sqlInput').value.trim();
+            if (!sql) {
+                alert('Vui lòng nhập SQL query!');
+                return;
+            }
+
+            const status = document.getElementById('status');
+            const previewArea = document.getElementById('previewArea');
+            this.disabled = true;
+            this.textContent = 'Running...';
+            status.style.display = 'none';
+            previewArea.style.display = 'none';
+
+            try {
+                const res = await fetch(API_BASE + '/execute-sql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sql })
+                });
+                const text = await res.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('Server trả về response không phải JSON (HTTP ' + res.status + '): ' + (text || '(body rỗng)'));
+                }
+
+                if (!result.success) {
+                    status.textContent = 'Lỗi: ' + (result.error || 'Không xác định');
+                    status.className = 'status error';
+                    status.style.display = 'block';
+                    return;
+                }
+
+                if (!result.rows || result.rows.length === 0) {
+                    status.textContent = 'Query trả về 0 rows.';
+                    status.className = 'status';
+                    status.style.display = 'block';
+                    return;
+                }
+
+                dbRows = result.rows;
+                editedHtml = {};
+                rowForceSource = {};
+                const columns = Object.keys(dbRows[0]);
+                const guess = guessCol(columns);
+
+                document.getElementById('colToggle').style.display = 'flex';
+                document.getElementById('modeToggle').style.display = 'flex';
+
+                qnumberCol = guess.qnum;
+                linkCol = columns.find(c => c.toLowerCase() === 'linktoquestion' || c.toLowerCase() === 'link_to_question') || '';
+                qidCol = guess.qid;
+                xmlCol = guess.xml;
+
+                renderPreview();
+
+                status.textContent = `${dbRows.length} rows loaded.`;
+                status.className = 'status';
+                status.style.display = 'block';
+            } catch (err) {
+                status.textContent = 'Lỗi kết nối: ' + err.message;
+                status.className = 'status error';
+                status.style.display = 'block';
+            } finally {
+                this.disabled = false;
+                this.textContent = 'Execute';
+            }
+        });
+
+        function renderPreview() {
+            capturePendingEdit();
+            const previewArea = document.getElementById('previewArea');
+            let html = '<table><thead><tr>';
+            html += `<th>questionnumber</th>`;
+            html += `<th class="col-qid">questionid</th>`;
+            html += viewMode === 'html'
+                ? `<th class="col-xml">questionxml → HTML <small style="color:#888; font-weight:normal;">(double-click để sửa)</small></th>`
+                : `<th class="col-xml">questionxml → Source <small style="color:#888; font-weight:normal;">(click to edit)</small></th>`;
+            html += '<th class="col-action">Action</th>';
+            html += '</tr></thead><tbody>';
+
+            dbRows.forEach((row, idx) => {
+                const qid = row[qidCol] != null ? String(row[qidCol]) : '';
+                const qnum = qnumberCol && row[qnumberCol] != null ? String(row[qnumberCol]) : '';
+
+                html += '<tr>';
+                html += `<td>${escapeHtml(qnum)}</td>`;
+                html += `<td class="col-qid">${escapeHtml(qid)}</td>`;
+                html += buildXmlCell(idx);
+                html += `<td class="col-action"><button class="btn-toggle" data-toggle-row="${idx}" onclick="toggleRowMode(${idx})">${isSourceView(idx) ? 'HTML' : 'Source'}</button><br><button class="btn-update" onclick="updateRow(${idx})">Update</button><br><button class="btn-replace" onclick="replaceRow(${idx})">Replace</button><br><button class="btn-open" onclick="window.open('http://192.168.200.26:8090/cms/question/editsinglequestion.html?pojo.questionId=${encodeURIComponent(qid)}', '_blank')">Basic</button><br><button class="btn-detail" onclick="openDetail(${idx})">Detail</button><br><button class="btn-delete" onclick="deleteRow(${idx})">Delete</button></td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            previewArea.innerHTML = html;
+            previewArea.style.display = 'block';
+
+            dbRows.forEach((row, idx) => {
+                fillXmlCell(previewArea.querySelector(`td.col-xml[data-row="${idx}"]`), idx);
+            });
+        }
+
+        function replaceRow(idx) {
+            capturePendingEdit();
+            const row = dbRows[idx];
+            const current = rowSourceHtml(row, idx);
+            const replaced = applyReplace(current);
+            editedHtml[idx] = replaced;
+            refreshCell(idx);
+            showToast(`Đã replace row ${idx + 1}.`);
+        }
+
+        function deleteRow(idx) {
+            const row = dbRows[idx];
+            if (!row) return;
+
+            const qid = row[qidCol] != null ? String(row[qidCol]).trim() : '';
+
+            if (!qid) {
+                alert('questionid không tồn tại!');
+                return;
+            }
+            if (!/^[A-Za-z0-9_\-.]+$/.test(qid)) {
+                alert('questionid không hợp lệ: ' + qid);
+                return;
+            }
+            if (!confirm(`Xác nhận xóa questionid: ${qid}?`)) return;
+
+            const sql = `delete from question where questionid = '${qid}';`;
+            const btn = document.querySelector(`.btn-delete[onclick="deleteRow(${idx})"]`);
+            if (btn) { btn.disabled = true; btn.textContent = '...'; }
+
+            fetch(API_BASE + '/execute-sql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            })
+            .then(res => res.text())
+            .then(text => {
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('Server trả về response không phải JSON: ' + (text || '(body rỗng)'));
+                }
+                if (result.success) {
+                    showToast(`Đã xóa ${qid}!`);
+                    dbRows.splice(idx, 1);
+                    editedHtml = {};
+                    rowForceSource = {};
+                    renderPreview();
+                } else {
+                    alert('Lỗi: ' + (result.error || result.output || 'Không xác định'));
+                    if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
+                }
+            })
+            .catch(err => {
+                alert('Lỗi kết nối: ' + err.message);
+                if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
+            });
+        }
+
+        function updateRow(idx) {
+            const row = dbRows[idx];
+                const qid = row[qidCol] != null ? String(row[qidCol]).trim() : '';
+
+            if (!qid) {
+                alert('questionid không tồn tại!');
+                return;
+            }
+
+            capturePendingEdit();
+            const editedHtmlContent = rowSourceHtml(row, idx);
+            const xml = convertHtmlToXmlFormat(editedHtmlContent);
+            const escapedXml = xml.replace(/'/g, "''");
+            let sql = `UPDATE question SET questionxml = '${escapedXml}'`;
+            if (linkCol) {
+                const linkv = row[linkCol] != null ? String(row[linkCol]).trim() : '';
+                sql += `, linktoquestion = ${linkv === '' ? 'NULL' : "'" + linkv.replace(/'/g, "''") + "'"}`;
+            }
+            sql += ` WHERE questionid = '${qid}';`;
+
+            if (!confirm(`Update questionid: ${qid}?`)) return;
+
+            const btn = document.querySelector(`.btn-update[onclick="updateRow(${idx})"]`);
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            fetch(API_BASE + '/execute-sql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            })
+            .then(res => res.text())
+            .then(text => {
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('Server trả về response không phải JSON: ' + (text || '(body rỗng)'));
+                }
+                if (result.success) {
+                    showToast(`Updated ${qid} thành công!`);
+                    renderPreview();
+                    btn.disabled = false;
+                    btn.textContent = 'Update';
+
+                } else {
+                    alert('Lỗi: ' + (result.error || result.output || 'Không xác định'));
+                    btn.disabled = false;
+                    btn.textContent = 'Update';
+                }
+            })
+            .catch(err => {
+                alert('Lỗi kết nối: ' + err.message);
+                btn.disabled = false;
+                btn.textContent = 'Update';
+            });
+        }
+
+        let detailQid = '';
+        let detailIdx = -1;
+
+        function openDetail(idx) {
+            const row = dbRows[idx];
+            if (!row) return;
+            const qid = row[qidCol] != null ? String(row[qidCol]).trim() : '';
+            if (!qid) {
+                alert('questionid không tồn tại!');
+                return;
+            }
+            detailQid = qid;
+            detailIdx = idx;
+            document.getElementById('detailTitle').textContent = 'Question Detail — ' + qid;
+            document.getElementById('detailCorrectAnswer').value = 'Đang tải...';
+            document.getElementById('detailCorrectAnswerHtml').value = 'Đang tải...';
+            document.getElementById('detailModal').style.display = 'flex';
+
+            const sql = `SELECT correctanswer, correctanswertexthtml FROM question WHERE questionid = '${escapeSqlValue(qid)}';`;
+            fetch(API_BASE + '/execute-sql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            })
+            .then(res => res.text())
+            .then(text => {
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('Server trả về response không phải JSON: ' + (text || '(body rỗng)'));
+                }
+                if (!result.success) throw new Error(result.error || 'Không xác định');
+                const r = (result.rows && result.rows[0]) || {};
+                document.getElementById('detailCorrectAnswer').value = r.correctanswer != null ? r.correctanswer : '';
+                document.getElementById('detailCorrectAnswerHtml').value = r.correctanswertexthtml != null ? r.correctanswertexthtml : '';
+            })
+            .catch(err => {
+                document.getElementById('detailCorrectAnswer').value = '';
+                document.getElementById('detailCorrectAnswerHtml').value = '';
+                alert('Lỗi tải dữ liệu: ' + err.message);
+            });
+        }
+
+        function closeDetail() {
+            document.getElementById('detailModal').style.display = 'none';
+            detailQid = '';
+            detailIdx = -1;
+        }
+
+        document.getElementById('detailClose').addEventListener('click', closeDetail);
+        document.getElementById('detailCancelBtn').addEventListener('click', closeDetail);
+        document.getElementById('detailModal').addEventListener('click', function (e) {
+            if (e.target === this) closeDetail();
+        });
+
+        document.getElementById('detailUpdateBtn').addEventListener('click', function () {
+            if (!detailQid) return;
+            const correctanswer = document.getElementById('detailCorrectAnswer').value;
+            const correctanswerhtml = document.getElementById('detailCorrectAnswerHtml').value;
+            if (!confirm('Cập nhật correctanswer và correctanswerhtml cho questionid: ' + detailQid + '?')) return;
+            const sql = `UPDATE question SET correctanswer = '${correctanswer.replace(/'/g, "''")}', correctanswertexthtml = '${correctanswerhtml.replace(/'/g, "''")}' WHERE questionid = '${escapeSqlValue(detailQid)}';`;
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '...';
+            fetch(API_BASE + '/execute-sql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            })
+            .then(res => res.text())
+            .then(text => {
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('Server trả về response không phải JSON: ' + (text || '(body rỗng)'));
+                }
+                if (result.success) {
+                    showToast('Updated ' + detailQid + ' thành công!');
+                    closeDetail();
+                } else {
+                    alert('Lỗi: ' + (result.error || 'Không xác định'));
+                }
+            })
+            .catch(err => {
+                alert('Lỗi kết nối: ' + err.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = 'Update';
+            });
+        });
+
+        document.getElementById('modeHtmlBtn').addEventListener('click', function () {
+            setViewMode('html');
+        });
+
+        document.getElementById('modeSourceBtn').addEventListener('click', function () {
+            setViewMode('source');
+        });
+
+        document.getElementById('highlightInput').addEventListener('input', function () {
+            if (dbRows.length) renderPreview();
+        });
+
+        document.getElementById('replaceInput').addEventListener('input', function () {
+            if (dbRows.length) renderPreview();
+        });
+
+        document.getElementById('dataNeedReplaceInput').addEventListener('input', function () {
+            if (dbRows.length) renderPreview();
+        });
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        const fmtToolbar = document.getElementById('fmtToolbar');
+
+        function getEditableTdFromSelection() {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return null;
+            const range = sel.getRangeAt(0);
+            const node = range.startContainer;
+            const el = node.nodeType === 1 ? node : node.parentElement;
+            if (!el) return null;
+            const td = el.closest('td.col-xml[contenteditable="true"]');
+            if (!td || !td.contains(range.endContainer)) return null;
+            return td;
+        }
+
+        function getSelectionOffsets(td) {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return null;
+            const range = sel.getRangeAt(0);
+            if (!td.contains(range.startContainer) || !td.contains(range.endContainer)) return null;
+            const pre = document.createRange();
+            pre.selectNodeContents(td);
+            pre.setEnd(range.startContainer, range.startOffset);
+            const start = pre.toString().length;
+            const selected = range.toString();
+            return { start, end: start + selected.length, selected };
+        }
+
+        function updateFmtToolbar() {
+            const td = getEditableTdFromSelection();
+            const sel = window.getSelection();
+            if (!td || !sel.rangeCount) { fmtToolbar.style.display = 'none'; return; }
+            const range = sel.getRangeAt(0);
+            if (range.collapsed) { fmtToolbar.style.display = 'none'; return; }
+            const rect = range.getBoundingClientRect();
+            fmtToolbar.style.display = 'inline-flex';
+            fmtToolbar.style.left = Math.round(rect.left + rect.width / 2) + 'px';
+            fmtToolbar.style.top = Math.round(Math.max(8, rect.top - 40)) + 'px';
+        }
+
+        function applyFormat(tagName) {
+            const td = getEditableTdFromSelection();
+            if (!td) { showToast('Hãy double-click vào ô cần sửa trước.'); return; }
+            const off = getSelectionOffsets(td);
+            if (!off || off.end <= off.start) { showToast('Hãy bôi đen đoạn chữ cần định dạng.'); return; }
+            const idx = Number(td.dataset.row);
+            const source = td.textContent;
+            const open = '<' + tagName + '>';
+            const close = '</' + tagName + '>';
+            const newSource = source.slice(0, off.start) + open + source.slice(off.start, off.end) + close + source.slice(off.end);
+            editedHtml[idx] = newSource;
+            td.innerHTML = renderSourceHtml(newSource);
+            const fmtMsg = { b: 'Đã in đậm.', i: 'Đã in nghiêng.', sup: 'Đã tạo số mũ.' };
+            showToast(fmtMsg[tagName] || 'Đã định dạng.');
+        }
+
+        document.addEventListener('selectionchange', updateFmtToolbar);
+        document.getElementById('previewArea').addEventListener('scroll', () => { fmtToolbar.style.display = 'none'; });
+
+        fmtToolbar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        fmtToolbar.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function () {
+                applyFormat(this.dataset.tag);
+                fmtToolbar.style.display = 'none';
+            });
+        });
+    </script>
+</body>
+
+</html>

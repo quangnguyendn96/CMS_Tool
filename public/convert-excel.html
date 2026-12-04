@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Convert QuestionXML to HTML</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #262626;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            font-weight: 500;
+            font-size: 14px;
+            width: 120px;
+        }
+
+        button {
+            height: 32px;
+            padding: 0 15px;
+            cursor: pointer;
+            font-size: 14px;
+            background-color: #1677ff;
+            color: white;
+            border: 1px solid #1677ff;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        button.green {
+            background-color: #52c41a;
+            border-color: #52c41a;
+        }
+
+        button.green:hover {
+            background-color: #73d13d;
+            border-color: #73d13d;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            max-height: 600px;
+            overflow: auto;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .preview-area table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .preview-area th,
+        .preview-area td {
+            border: 1px solid #d9d9d9;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        .preview-area th {
+            background-color: #f0f0f0;
+            position: sticky;
+            top: 0;
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        .preview-area tr:hover {
+            background-color: #e6f4ff;
+        }
+
+        .col-qid {
+            width: 180px;
+            white-space: nowrap;
+        }
+
+        .col-xml {
+            white-space: pre-wrap;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            max-height: 200px;
+            overflow-y: auto;
+            outline: none;
+        }
+
+        .col-xml:focus {
+            background-color: #fff;
+            box-shadow: inset 0 0 0 2px #1677ff;
+        }
+
+        .col-xml mark {
+            background-color: #fff566;
+            padding: 0;
+            border-radius: 2px;
+        }
+
+        .col-action {
+            width: 90px;
+            text-align: center;
+        }
+
+        .btn-update {
+            background-color: #52c41a;
+            border: 1px solid #52c41a;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            height: auto;
+            transition: all 0.2s;
+        }
+
+        .btn-update:hover {
+            background-color: #73d13d;
+            border-color: #73d133;
+        }
+
+        .btn-update:disabled {
+            background-color: #d9d9d9;
+            border-color: #d9d9d9;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #52c41a;
+            font-weight: 500;
+        }
+
+        .toast-msg {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #fff;
+            color: #333;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 16px;
+            position: fixed;
+            z-index: 9999;
+            right: 30px;
+            top: 30px;
+            font-size: 14px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08);
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+            border: 1px solid #d9d9d9;
+        }
+
+        .toast-msg.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .info {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Convert QuestionXML to HTML (Column H)</h2>
+        <div class="info">Upload Excel file. Column H (questionxml) will be converted from XML to HTML. Preview shows questionid (col F) and converted questionxml (col H).</div>
+
+        <div class="input-group">
+            <label>Chọn file Excel:</label>
+            <input type="file" id="excelFile" accept=".xlsx, .xls" style="border: none; padding: 5px;" />
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px; align-items: center;">
+            <button id="convertBtn">Convert & Preview</button>
+            <button id="exportBtn" class="green" style="display: none;">Export Excel</button>
+            <label style="margin-left: 15px; font-size: 13px; font-weight: 500;">Highlight:</label>
+            <input type="text" id="highlightInput" placeholder="VD: T,L,h,g" style="padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; width: 150px;" />
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+
+        <div id="previewArea" class="preview-area" style="display: none;"></div>
+    </div>
+
+    <div id="toast" class="toast-msg"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        let convertedRows = [];
+        let headerRow = [];
+
+        function convertXmlToHtml(xml) {
+            if (!xml) return '';
+            const match = xml.match(/<question>([\s\S]*?)<\/question>/);
+            if (!match) return xml;
+            let content = match[1];
+            content = content.replace(/&#xd;\n/g, '\n').replace(/&#xd;/g, '\n');
+            content = content.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+            return content.trim();
+        }
+
+        document.getElementById('convertBtn').addEventListener('click', function () {
+            const fileInput = document.getElementById('excelFile');
+            if (!fileInput.files.length) {
+                alert('Vui lòng chọn file Excel!');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+                if (rows.length < 2) {
+                    alert('File không có dữ liệu!');
+                    return;
+                }
+
+                headerRow = rows[0];
+                convertedRows = [headerRow];
+
+                let convertCount = 0;
+                for (let i = 1; i < rows.length; i++) {
+                    const row = [...rows[i]];
+                    const xmlVal = row[7];
+                    if (xmlVal && typeof xmlVal === 'string' && xmlVal.includes('<question>')) {
+                        row[7] = convertXmlToHtml(xmlVal);
+                        convertCount++;
+                    }
+                    convertedRows.push(row);
+                }
+
+                renderPreview(convertedRows.slice(1));
+
+                document.getElementById('status').textContent = `Converted ${convertCount} rows (column H: XML → HTML). Total: ${rows.length - 1} rows.`;
+                document.getElementById('status').style.display = 'block';
+                document.getElementById('exportBtn').style.display = 'inline-block';
+            };
+            reader.readAsArrayBuffer(fileInput.files[0]);
+        });
+
+        function highlightText(text) {
+            if (!text) return '';
+            const input = document.getElementById('highlightInput');
+            const raw = input ? input.value.trim() : '';
+            if (!raw) return escapeHtml(text);
+            const letters = [...new Set(raw.split(/[,;\s]+/).filter(Boolean))];
+            let result = escapeHtml(text);
+            letters.forEach(ch => {
+                const escaped = escapeHtml(ch);
+                const reDot = new RegExp(`(?:&gt;|>)\\s*${escaped}\\s*<\\/div`, 'gi');
+                result = result.replace(reDot, m => `<mark>${m}</mark>`);
+                const reSpace = new RegExp(`(?<![\\w${escaped}])${escaped}(?![\\w${escaped}])`, 'gi');
+                result = result.replace(reSpace, m => `<mark>${m}</mark>`);
+            });
+            return result;
+        }
+
+        function renderPreview(data) {
+            const previewArea = document.getElementById('previewArea');
+            let html = '<table><thead><tr>';
+            html += '<th class="col-qid">questionid (F)</th>';
+            html += '<th class="col-xml">questionxml → HTML (H) <small style="color:#888; font-weight:normal;">(click to edit)</small></th>';
+            html += '<th class="col-action">Action</th>';
+            html += '</tr></thead><tbody>';
+
+            data.forEach((row, idx) => {
+                const qid = row[5] != null ? String(row[5]) : '';
+                const xml = row[7] != null ? String(row[7]) : '';
+                html += '<tr>';
+                html += `<td class="col-qid">${escapeHtml(qid)}</td>`;
+                html += `<td class="col-xml" contenteditable="true" data-row="${idx}" data-original="${escapeHtml(xml)}">${highlightText(xml)}</td>`;
+                html += `<td class="col-action"><button class="btn-update" onclick="updateRow(${idx})">Update</button></td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            previewArea.innerHTML = html;
+            previewArea.style.display = 'block';
+
+            document.querySelectorAll('td.col-xml').forEach(cell => {
+                cell.addEventListener('focus', function () {
+                    this.innerText = this.dataset.original || '';
+                });
+                cell.addEventListener('blur', function () {
+                    this.dataset.original = this.innerText;
+                    this.innerHTML = highlightText(this.innerText);
+                });
+            });
+        }
+
+        function convertHtmlToXmlFormat(inputHtml) {
+            if (!inputHtml) return '';
+            const encodedContent = inputHtml
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\r?\n/g, '&#xd;\n');
+            const xmlHeader = `<?xml version="1.0" encoding="UTF-8"?>\n<root circle="" underline="" inPassage="false" x="" y="" pDirection="" puzzleNumber="" puncMark="" acceptOne=""><question>`;
+            const xmlFooter = `</question><direction></direction><direction4Print></direction4Print><epilog></epilog><showOptionLabel>true</showOptionLabel><scrambleOption>true</scrambleOption></root>`;
+            return xmlHeader + encodedContent + xmlFooter;
+        }
+
+        function updateRow(idx) {
+            const row = convertedRows[idx + 1];
+            const qid = row[5] != null ? String(row[5]).trim() : '';
+
+            if (!qid) {
+                alert('questionid không tồn tại!');
+                return;
+            }
+
+            const cell = document.querySelector(`td.col-xml[data-row="${idx}"]`);
+            const editedHtml = cell ? (cell.dataset.original || cell.innerText) : (row[7] || '');
+            const xml = convertHtmlToXmlFormat(editedHtml);
+            const escapedXml = xml.replace(/'/g, "''");
+            const sql = `UPDATE question SET questionxml = '${escapedXml}' WHERE questionid = '${qid}';`;
+
+            if (!confirm(`Update questionid: ${qid}?`)) return;
+
+            const btn = document.querySelector(`.btn-update[onclick="updateRow(${idx})"]`);
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            fetch('/execute-sql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            })
+            .then(res => res.json())
+            .then(result => {
+                if (result.success) {
+                    showToast(`Updated ${qid} thành công!`);
+                    btn.textContent = 'Done';
+                    btn.style.backgroundColor = '#999';
+                    btn.style.borderColor = '#999';
+                } else {
+                    alert('Lỗi: ' + (result.error || result.output || 'Không xác định'));
+                    btn.disabled = false;
+                    btn.textContent = 'Update';
+                }
+            })
+            .catch(err => {
+                alert('Lỗi kết nối: ' + err.message);
+                btn.disabled = false;
+                btn.textContent = 'Update';
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        document.getElementById('exportBtn').addEventListener('click', function () {
+            if (!convertedRows.length) {
+                alert('Chưa có dữ liệu để export!');
+                return;
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(convertedRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+            XLSX.writeFile(wb, 'converted_output.xlsx');
+            showToast('Export thành công!');
+        });
+
+        document.getElementById('highlightInput').addEventListener('input', function () {
+            if (convertedRows.length > 1) renderPreview(convertedRows.slice(1));
+        });
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+    </script>
+</body>
+
+</html>

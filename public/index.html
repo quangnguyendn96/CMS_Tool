@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Auto Tool & Passage Creator</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+            margin: 0;
+        }
+
+        /* Ant Design Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 0;
+            border-bottom: 1px solid #d9d9d9;
+            padding: 0;
+            background: #fff;
+            padding: 0 16px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .tab-btn {
+            padding: 12px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: #595959;
+            border-radius: 8px 8px 0 0;
+            margin: 0;
+            position: relative;
+            font-weight: 400;
+            transition: color 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: #1677ff;
+            background: transparent;
+        }
+
+        .tab-btn.active {
+            color: #1677ff;
+            font-weight: 500;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #1677ff;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- CẬP NHẬT: Chia đôi vùng global-inputs thành 2 bên --- */
+        .global-inputs {
+            display: flex;
+            flex-direction: row;
+            /* Chuyển sang dạng hàng nằm ngang */
+            gap: 30px;
+            margin-bottom: 15px;
+        }
+
+        .global-left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+            /* Chiếm 1 nửa không gian bên trái */
+        }
+
+        .global-right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+            /* Chiếm 1 nửa không gian bên phải */
+            border-left: 1px solid #eee;
+            padding-left: 20px;
+        }
+
+        .passage-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group label {
+            width: 120px;
+            /* Tăng nhẹ để không bị lỗi rớt chữ */
+            font-weight: bold;
+        }
+
+        /* Điều chỉnh chiều rộng input tự động co giãn linh hoạt hơn */
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            padding: 6px 11px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus,
+        .input-group select:focus {
+            border-color: #1677ff;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+            outline: none;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .questionList {
+            height: 250px;
+            font-family: Consolas;
+            width: 600px;
+        }
+
+        .right-panel {
+            gap: 10px;
+        }
+
+        #output {
+            width: 100%;
+            height: 300px;
+            font-family: Consolas;
+            margin-top: 10px;
+        }
+
+        .engine {
+            width: 175px;
+            height: 35px;
+        }
+
+        .deleteBtn,
+        button {
+            height: 32px;
+            padding: 0 15px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button {
+            background-color: #1677ff;
+            color: white;
+            border: 1px solid #1677ff;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        button:active {
+            background-color: #0958d9;
+            border-color: #0958d9;
+        }
+
+        .deleteBtn {
+            background-color: #ff4d4f;
+            color: white;
+            border: 1px solid #ff4d4f;
+            border-radius: 6px;
+            margin-left: 15px;
+        }
+
+        .deleteBtn:hover {
+            background-color: #ff7875;
+            border-color: #ff7875;
+        }
+
+        .passage-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+        }
+
+        .passage-table th,
+        .passage-table td {
+            border: 1px solid #d9d9d9;
+            padding: 12px 16px;
+            text-align: left;
+        }
+
+        .passage-table th {
+            background-color: #fafafa;
+            position: sticky;
+            top: 0;
+            font-weight: 500;
+        }
+
+        .passage-table tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .select-passage-btn {
+            background-color: #1677ff;
+            color: white;
+            border: 1px solid #1677ff;
+            padding: 4px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Toast Notification - Ant Design */
+        .toast-msg {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #fff;
+            color: #333;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 16px;
+            position: fixed;
+            z-index: 9999;
+            right: 30px;
+            top: 30px;
+            font-size: 14px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+            border: 1px solid #d9d9d9;
+        }
+
+        .toast-msg.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tool-tab')">Auto Tool (Questions)</button>
+        <button class="tab-btn" onclick="switchTab('passage-tab')">Create Passage</button>
+        <button class="tab-btn" onclick="switchTab('import-excel-tab')">Import Excel Update</button>
+        <button class="tab-btn" onclick="switchTab('template-copy-tab')">Template Quick Copy</button>
+        <button class="tab-btn" onclick="switchTab('get-question-tab')">Get Question</button>
+        <button class="tab-btn" onclick="window.open('convert-excel.html', '_blank')">Convert XML→HTML</button>
+        <button class="tab-btn" onclick="window.open('convert-svg-png.html', '_blank')">Convert SVG→PNG</button>
+        <button class="tab-btn" onclick="switchTab('query-viewer-tab')">Query Viewer</button>
+        <button class="tab-btn" onclick="switchTab('query-viewer-excel-tab')">Query Viewer (Excel)</button>
+    </div>
+
+    <div id="tool-tab" class="tab-content active">
+        <div class="global-inputs">
+            <div class="global-left-panel">
+                <div class="input-group">
+                    <label for="resourceId">Resource ID:</label>
+                    <input type="text" id="resourceId" placeholder="">
+                    <button id="getListPassageBtn"
+                        style="background-color: #1677ff; height: 32px; padding: 0 10px; white-space: nowrap; border: 1px solid #1677ff;">Get
+                        List</button>
+                </div>
+                <div class="input-group">
+                    <label for="passageId">Passage ID:</label>
+                    <input type="text" id="passageId">
+                </div>
+                <div class="input-group">
+                    <label for="productId">Product:</label>
+                    <select id="productId">
+                        <option value="3316" data-productcode="803190">GK</option>
+                        <option value="3316" data-productcode="803191">G1</option>
+                        <option value="3316" data-productcode="803192">G2</option>
+                        <option value="3316" data-productcode="803193">G3</option>
+                        <option value="3324" data-productcode="803197">G4</option>
+                        <option value="3325" data-productcode="803198">G5</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="global-right-panel">
+                <div class="input-group">
+                    <label for="htmlTemplateId">HTML Template:</label>
+                    <select id="htmlTemplateId" onchange="updateTemplatePreview()">
+                        <option value="">-- Select Template --</option>
+                        <option value="fraction">Fraction Template</option>
+                        <option value="longdiv">Long Division</option>
+                        <option value="part_label">Part A / Part B Label</option>
+                        <option value="phan_so">Phan so</option>
+                        <option value="dau_hoi_gach">Dau chấm hỏi gạch dưới</option>
+                        <option value="small-caps_a.m.">Small Caps a.m.</option>
+                        <option value="Phan_so_correcthtml">Phan so correcthtml</option>
+                        <option value="table_wigdet_1">Widget Table</option>
+                    </select>
+                </div>
+
+                <div id="templatePreviewContainer"
+                    style="display: none; margin-top: 15px; border: 1px dashed #ccc; padding: 15px; border-radius: 4px; background: #fafafa;">
+                    <div style="font-weight: bold; margin-bottom: 8px; color: #555;">Preview Image:</div>
+                    <div id="templateImageArea"
+                        style="margin-bottom: 15px; background: white; padding: 10px; border: 1px solid #ddd; text-align: center;">
+                    </div>
+
+                    <div style="font-weight: bold; margin-bottom: 5px; color: #555;">HTML Code (Click to Copy):</div>
+                    <textarea id="templateCodeArea" readonly
+                        style="width: 100%; height: 80px; font-family: Consolas; font-size: 13px; padding: 8px; box-sizing: border-box; background: #fff; cursor: pointer;"
+                        onclick="copyTemplateText(this)"></textarea>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="passageListContainer" style="margin-bottom: 20px; max-height: 250px; overflow-y: auto;"></div>
+
+        <button id="addRowBtn">Add Row</button>
+        <hr>
+        <div id="rows"></div>
+        <button id="generateBtn" style="background-color: #1677ff; border: 1px solid #1677ff;">Generate</button>
+        <button id="generateUpdateBtn" style="background-color: #1677ff; border: 1px solid #1677ff; background: transparent; color: #1677ff;">Generate to Update</button>
+        <hr>
+        <textarea id="output" placeholder=""></textarea>
+        <button id="executeBtn" style="background-color: #52c41a; color: white; padding: 10px 20px; cursor: pointer; border: 1px solid #52c41a;">
+            Execute SQL to DB
+        </button>
+    </div>
+
+    <div id="passage-tab" class="tab-content">
+        <h2>Create Passage</h2>
+        <div class="passage-inputs">
+            <div class="input-group">
+                <label for="pResourceId">Resource Id:</label>
+                <input type="text" id="pResourceId" placeholder=".">
+            </div>
+            <div class="input-group">
+                <label for="pContent">Passage Content</label>
+                <input id="pContent" style="height: 60px;" placeholder="" />
+            </div>
+            <div class="input-group">
+                <label for="pProductId">Chọn Product:</label>
+                <select id="pProductId">
+                    <option value="3316" data-productcode="803193">G3</option>
+                    <option value="3324" data-productcode="801997">G4</option>
+                    <option value="3325" data-productcode="803198">G5</option>
+                </select>
+            </div>
+        </div>
+        <button id="savePassageBtn">Create</button>
+    </div>
+    <div id="import-excel-tab" class="tab-content">
+        <h2>Import Excel to Generate SQL Itembank</h2>
+
+        <div class="passage-inputs" style="margin-top: 20px;">
+            <div class="input-group">
+                <label for="excelFile" style="width: 150px;">Chọn file Excel:</label>
+                <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="border: none; padding: 5px;" />
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="processExcelBtn" style="background-color: #1677ff; border: 1px solid #1677ff;">Generate Update SQL</button>
+        </div>
+
+        <hr style="margin-top: 25px;">
+        <div style="font-weight: bold; margin-bottom: 5px; color: #333;">SQL Output:</div>
+        <textarea id="excelSqlOutput" style="width: 100%; height: 350px; font-family: Consolas; font-size: 13px; padding: 10px; box-sizing: border-box; background: #fff;"></textarea>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="copyExcelSqlBtn" style="background-color: #1677ff; border: 1px solid #1677ff; display: none;">Copy All SQL</button>
+            <button id="excelExecuteBtn" style="background-color: #52c41a; border: 1px solid #52c41a;">Execute SQL to DB</button>
+        </div>
+    </div>
+    <div id="template-copy-tab" class="tab-content">
+        <h2>Template Quick Copy</h2>
+        <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+            <select id="quickCopySelect" style="padding: 6px 11px; font-size: 14px; border: 1px solid #d9d9d9; border-radius: 6px;">
+                <option value="">-- Chọn Template --</option>
+            </select>
+            <button id="copyQuickBtn" style="background-color: #1677ff; border: 1px solid #1677ff;">Copy Content</button>
+        </div>
+        <textarea id="quickCopyContent" readonly
+            style="width: 800px; height: 250px; font-family: Consolas; font-size: 13px; padding: 10px; box-sizing: border-box; background: #fff; border: 1px solid #d9d9d9; border-radius: 6px; cursor: pointer;"></textarea>
+        <textarea id="correctanswer" readonly
+            style="width: 800px; height: 50px; font-family: Consolas; font-size: 13px; padding: 10px; box-sizing: border-box; background: #fff; border: 1px solid #d9d9d9; border-radius: 6px; cursor: pointer;"></textarea>
+
+        <div style="margin-top: 15px;">
+            <div style="font-weight: bold; margin-bottom: 5px; color: #555;">Preview Image:</div>
+            <img id="templateImagePreview" src="" alt="Preview Image" style="max-width: 200px; max-height: 200px; border: 1px solid #ddd; border-radius: 4px; display: none; background: white; padding: 5px; object-fit: contain;">
+        </div>
+    </div>
+
+    <div id="get-question-tab" class="tab-content">
+        <iframe src="../scripts/autoManual/html/getQuestionDetail.html" style="width: 100%; height: 700px; border: none;"></iframe>
+    </div>
+
+    <div id="query-viewer-tab" class="tab-content">
+        <iframe src="query-viewer.html" style="width: 100%; height: 800px; border: none;"></iframe>
+    </div>
+
+    <div id="query-viewer-excel-tab" class="tab-content">
+        <iframe src="query-viewer-excel.html" style="width: 100%; height: 800px; border: none;"></iframe>
+    </div>
+
+    <div id="toast" class="toast-msg">Copied HTML Template!</div>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="../scripts/autoManual/template/template-component.js"></script>
+    <script src="../scripts/autoManual/template/template-create.js"></script>
+    <script src="../scripts/autoManual/template/template-html.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

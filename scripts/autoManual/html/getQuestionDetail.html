@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Get Question Detail</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 24px;
+            padding-right: 80px;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #262626;
+            margin-bottom: 20px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .toolbar input {
+            padding: 6px 11px;
+            font-size: 14px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            width: 250px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .toolbar input:focus {
+            border-color: #1677ff;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+            outline: none;
+        }
+
+        .toolbar button {
+            padding: 6px 16px;
+            font-size: 14px;
+            border: 1px solid #1677ff;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #1677ff;
+            color: #fff;
+            transition: all 0.2s;
+        }
+
+        .toolbar button:hover {
+            background: #4096ff;
+            border-color: #4096ff;
+        }
+
+        .field-group {
+            margin-bottom: 12px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .field-label label {
+            font-weight: 500;
+            font-size: 14px;
+            color: #262626;
+        }
+
+        .field-label button {
+            background-color: #722ed1;
+            border: 1px solid #722ed1;
+            font-size: 12px;
+            height: 26px;
+            padding: 0 10px;
+            cursor: pointer;
+            color: #fff;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .field-label button:hover {
+            background: #9254de;
+            border-color: #9254de;
+        }
+
+        textarea {
+            width: 100%;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea:focus {
+            border-color: #1677ff;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+            outline: none;
+        }
+
+        /* Fixed Update Button */
+        .update-btn-fixed {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: #52c41a;
+            border: 1px solid #52c41a;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 10px 16px;
+            border-radius: 8px 0 0 8px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .update-btn-fixed:hover {
+            background-color: #73d13d;
+            border-color: #73d13d;
+            padding-right: 20px;
+        }
+
+        .toast-msg {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #fff;
+            color: #333;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 16px;
+            position: fixed;
+            z-index: 9999;
+            right: 60px;
+            top: 30px;
+            font-size: 14px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08);
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+            border: 1px solid #d9d9d9;
+        }
+
+        .toast-msg.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Get Question By ID</h2>
+        <div class="toolbar">
+            <input type="text" id="questionIdInput" placeholder="Nhập Question ID">
+            <input type="text" id="questionUidInput" placeholder="Nhập UUID">
+            <button id="fetchQuestionBtn">Get</button>
+        </div>
+
+        <div id="questionResult" style="display: none;">
+            <div class="field-group">
+                <div class="field-label">
+                    <label>questionxml</label>
+                    <button id="convertToggleBtn">Convert to HTML</button>
+                </div>
+                <textarea id="gqQuestionXml" style="height: 400px;"></textarea>
+            </div>
+            <div class="field-group">
+                <div class="field-label">
+                    <label>correctanswer</label>
+                </div>
+                <textarea id="gqCorrectAnswer" style="height: 60px;"></textarea>
+            </div>
+            <div class="field-group">
+                <div class="field-label">
+                    <label>correctanswertexthtml</label>
+                </div>
+                <textarea id="gqCorrectAnswerHtml" style="height: 60px;"></textarea>
+            </div>
+            <div class="field-group">
+                <div class="field-label">
+                    <label>webdok</label>
+                </div>
+                <textarea id="gqWebDok" style="height: 60px;"></textarea>
+            </div>
+            <div class="field-group">
+                <div class="field-label">
+                    <label>standards</label>
+                </div>
+                <textarea id="gqStandards" style="height: 60px;"></textarea>
+            </div>
+            <div class="field-group">
+                <div class="field-label">
+                    <label>componentgradingrules</label>
+                </div>
+                <textarea id="gqComponentGradingRules" style="height: 60px;"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <button id="updateBtn" class="update-btn-fixed">UPDATE</button>
+
+    <div id="toast" class="toast-msg"></div>
+
+    <script>
+        // --- FETCH QUESTION ---
+        document.getElementById('fetchQuestionBtn').addEventListener('click', async () => {
+            const questionId = document.getElementById('questionIdInput').value.trim();
+            const questionUid = document.getElementById('questionUidInput').value.trim();
+
+            if (!questionId && !questionUid) {
+                alert('Vui lòng nhập Question ID hoặc UUID!');
+                return;
+            }
+
+            const params = questionUid
+                ? `questionuid=${encodeURIComponent(questionUid)}`
+                : `questionid=${questionId}`;
+
+            try {
+                const response = await fetch(`/get-question?${params}`);
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(result.error || 'Lỗi không xác định');
+                    document.getElementById('questionResult').style.display = 'none';
+                    return;
+                }
+
+                document.getElementById('questionIdInput').value = result.questionid || '';
+                document.getElementById('gqQuestionXml').value = convertXmlToHtml(result.questionxml || '');
+                document.getElementById('gqCorrectAnswer').value = result.correctanswer || '';
+                document.getElementById('gqCorrectAnswerHtml').value = result.correctanswertexthtml || '';
+                document.getElementById('gqWebDok').value = result.webdok || '';
+                document.getElementById('gqStandards').value = result.standards || '';
+                document.getElementById('gqComponentGradingRules').value = result.componentgradingrules || '';
+                document.getElementById('questionResult').style.display = 'block';
+
+                const toggleBtn = document.getElementById('convertToggleBtn');
+                toggleBtn.textContent = 'Convert to XML';
+                toggleBtn.dataset.mode = 'html';
+            } catch (err) {
+                alert('Lỗi kết nối: ' + err.message);
+            }
+        });
+
+        // --- UPDATE QUESTION ---
+        document.getElementById('updateBtn').addEventListener('click', async () => {
+            const questionId = document.getElementById('questionIdInput').value.trim();
+
+            if (!questionId) {
+                alert('Vui lòng nhập Question ID!');
+                return;
+            }
+
+            if (!confirm('Bạn có chắc chắn muốn cập nhật question này?')) return;
+
+            const payload = {
+                questionid: questionId,
+                questionxml: convertHtmlToXmlFormat(document.getElementById('gqQuestionXml').value),
+                correctanswer: document.getElementById('gqCorrectAnswer').value,
+                correctanswertexthtml: document.getElementById('gqCorrectAnswerHtml').value,
+                webdok: document.getElementById('gqWebDok').value,
+                standards: document.getElementById('gqStandards').value,
+                componentgradingrules: document.getElementById('gqComponentGradingRules').value
+            };
+
+            try {
+                const response = await fetch('/update-question', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showToast('Cập nhật thành công!');
+                } else {
+                    alert('Lỗi: ' + (result.error || 'Không xác định'));
+                }
+            } catch (err) {
+                alert('Lỗi kết nối: ' + err.message);
+            }
+        });
+
+        // --- CONVERT FUNCTIONS ---
+        function convertHtmlToXmlFormat(inputHtml) {
+            if (!inputHtml) return '';
+            const encodedContent = inputHtml
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\r?\n/g, '&#xd;\n');
+            const xmlHeader = `<?xml version="1.0" encoding="UTF-8"?>\n<root circle="" underline="" inPassage="false" x="" y="" pDirection="" puzzleNumber="" puncMark="" acceptOne=""><question>`;
+            const xmlFooter = `</question><direction></direction><direction4Print></direction4Print><epilog></epilog><showOptionLabel>true</showOptionLabel><scrambleOption>true</scrambleOption></root>`;
+            return xmlHeader + encodedContent + xmlFooter;
+        }
+
+        function convertXmlToHtml(xml) {
+            if (!xml) return '';
+            const match = xml.match(/<question>([\s\S]*?)<\/question>/);
+            if (!match) return xml;
+            let content = match[1];
+            content = content.replace(/&#xd;\n/g, '\n').replace(/&#xd;/g, '\n');
+            content = content.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+            return content.trim();
+        }
+
+        // --- CONVERT TOGGLE ---
+        document.getElementById('convertToggleBtn').addEventListener('click', function () {
+            const textarea = document.getElementById('gqQuestionXml');
+            const currentMode = this.dataset.mode || 'xml';
+
+            if (currentMode === 'xml') {
+                textarea.value = convertXmlToHtml(textarea.value);
+                this.textContent = 'Convert to XML';
+                this.dataset.mode = 'html';
+            } else {
+                textarea.value = convertHtmlToXmlFormat(textarea.value);
+                this.textContent = 'Convert to HTML';
+                this.dataset.mode = 'xml';
+            }
+        });
+
+        // --- TOAST ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+    </script>
+</body>
+
+</html>

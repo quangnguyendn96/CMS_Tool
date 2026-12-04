@@ -1,0 +1,16 @@
+{
+  "comps": [
+    {
+      "id": "803191_008214566_q14_ans01",
+      "value": "3",
+      "type": "InlineMath",
+      "subtype": "not-accepted-exp"
+    },
+    {
+      "id": "803191_008214566_q14_ans02",
+      "value": "[${1:4};${2:3}]",
+      "type": "Fib_Array",
+      "subtype": "InlineMath(not-accepted-exp);InlineMath(not-accepted-exp)"
+    }
+  ]
+}
